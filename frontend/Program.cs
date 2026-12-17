@@ -7,6 +7,10 @@ if (Environment.GetEnvironmentVariable("PORT") is { Length: > 0 } port)
     builder.WebHost.UseUrls($"http://+:{port}");
 
 var apiUrl = Environment.GetEnvironmentVariable("API_URL") ?? "http://localhost:4000";
+// Platforms sometimes provide a bare host:port; HttpClient needs a scheme.
+if (!apiUrl.StartsWith("http://", StringComparison.OrdinalIgnoreCase) &&
+    !apiUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+    apiUrl = "http://" + apiUrl;
 
 builder.Services.AddRazorPages();
 builder.Services.AddHttpContextAccessor();
@@ -25,6 +29,8 @@ builder.Services.AddHttpClient<ApiClient>(c =>
 });
 
 var app = builder.Build();
+
+app.Logger.LogInformation("Using API_URL {ApiUrl}", apiUrl);
 
 app.UseStaticFiles();
 app.UseRouting();

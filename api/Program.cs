@@ -5,12 +5,15 @@ var builder = WebApplication.CreateBuilder(args);
 var databaseUrl = Environment.GetEnvironmentVariable("DATABASE_URL")
     ?? "postgres://postgres:postgres@localhost:5432/foodapp";
 builder.Services.AddSingleton(NpgsqlDataSource.Create(ToConnectionString(databaseUrl)));
+var dbTarget = new NpgsqlConnectionStringBuilder(ToConnectionString(databaseUrl));
 
 // Hosting platforms usually tell the app which port to listen on via PORT.
 if (Environment.GetEnvironmentVariable("PORT") is { Length: > 0 } port)
     builder.WebHost.UseUrls($"http://+:{port}");
 
 var app = builder.Build();
+
+app.Logger.LogInformation("Database target {Host}:{Port}/{Database}", dbTarget.Host, dbTarget.Port, dbTarget.Database);
 
 // Init runs after the server is listening so /health responds while the database is still starting.
 app.Lifetime.ApplicationStarted.Register(() => _ = Task.Run(async () =>
