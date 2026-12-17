@@ -1,0 +1,52 @@
+@page
+@model CartModel
+@{
+    ViewData["Title"] = "Your Cart";
+}
+
+<h1 class="page-title">Your Cart</h1>
+
+@if (Model.Lines.Count == 0)
+{
+    <p class="empty">Your cart is empty. <a href="/">Browse the menu</a></p>
+}
+else
+{
+    <div class="cart-layout">
+        <div class="panel">
+            <table>
+                <thead><tr><th>Item</th><th>Price</th><th>Qty</th><th>Subtotal</th></tr></thead>
+                <tbody>
+                @foreach (var l in Model.Lines)
+                {
+                    <tr>
+                        <td>@l.Name</td>
+                        <td>₹@l.Price.ToString("0.##")</td>
+                        <td>
+                            <form method="post" asp-page-handler="Update" class="qty">
+                                <input type="hidden" name="id" value="@l.MenuItemId" />
+                                <input type="number" name="quantity" value="@l.Quantity" min="0" max="50" />
+                                <button class="btn small" type="submit">Update</button>
+                            </form>
+                        </td>
+                        <td>₹@((l.Price * l.Quantity).ToString("0.##"))</td>
+                    </tr>
+                }
+                </tbody>
+                <tfoot><tr><td colspan="3">Total</td><td><strong>₹@Model.Total.ToString("0.##")</strong></td></tr></tfoot>
+            </table>
+        </div>
+
+        <form class="panel" method="post" asp-page-handler="Place">
+            <h2>Delivery details</h2>
+            @if (Model.Error is not null)
+            {
+                <div class="alert">@Model.Error</div>
+            }
+            <label>Name <input name="CustomerName" value="@Model.CustomerName" required maxlength="100" /></label>
+            <label>Phone <input name="Phone" value="@Model.Phone" required maxlength="20" /></label>
+            <label>Address <textarea name="Address" rows="3" required maxlength="300">@Model.Address</textarea></label>
+            <button class="btn block" type="submit">Place order · ₹@Model.Total.ToString("0.##")</button>
+        </form>
+    </div>
+}

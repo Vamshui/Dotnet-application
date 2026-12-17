@@ -1,0 +1,21 @@
+@inject CartService Cart
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@(ViewData["Title"] ?? "Spice Route") - Spice Route Kitchen</title>
+    <link rel="stylesheet" href="~/css/site.css" />
+</head>
+<body>
+    <header class="nav">
+        <a class="brand" href="/">🍛 Spice Route</a>
+        <nav>
+            <a href="/">Menu</a>
+            <a class="cart-link" href="/Cart">Cart <span class="badge">@Cart.Count</span></a>
+        </nav>
+    </header>
+    <main>@RenderBody()</main>
+    <footer>© @DateTime.Now.Year Spice Route Kitchen · Fresh food, delivered hot.</footer>
+</body>
+</html>

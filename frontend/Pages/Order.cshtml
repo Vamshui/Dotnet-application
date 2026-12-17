@@ -1,0 +1,13 @@
+@page
+@model OrderModel
+@{
+    ViewData["Title"] = "Order placed";
+}
+
+<section class="confirm">
+    <div class="check">✓</div>
+    <h1>Thank you! Your order is confirmed.</h1>
+    <p>Order <strong>#@Model.Id</strong> · Total <strong>₹@Model.Total.ToString("0.##")</strong></p>
+    <p>Our kitchen is preparing your food. It will be at your door soon.</p>
+    <a class="btn" href="/">Order more</a>
+</section>
