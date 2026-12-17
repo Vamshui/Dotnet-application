@@ -11,6 +11,8 @@ public record OrderConfirmation(int OrderId, decimal Total);
 
 public class ApiClient(HttpClient http)
 {
+    public HttpClient Http => http;
+
     public async Task<List<MenuItem>> GetMenuAsync(string? category = null)
     {
         var url = string.IsNullOrEmpty(category) ? "api/menu" : $"api/menu?category={Uri.EscapeDataString(category)}";

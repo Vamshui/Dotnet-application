@@ -24,6 +24,19 @@ app.Lifetime.ApplicationStarted.Register(() => _ = Task.Run(async () =>
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 
+app.MapGet("/health/db", async (NpgsqlDataSource db) =>
+{
+    try
+    {
+        await using var cmd = db.CreateCommand("SELECT COUNT(*) FROM menu_items");
+        return Results.Ok(new { database = "ok", menuItems = (long)(await cmd.ExecuteScalarAsync())! });
+    }
+    catch (Exception ex)
+    {
+        return Results.Json(new { database = "error", error = ex.GetType().Name + ": " + ex.Message }, statusCode: 503);
+    }
+});
+
 app.MapGet("/api/menu", async (NpgsqlDataSource db, string? category) =>
 {
     await using var cmd = db.CreateCommand(
