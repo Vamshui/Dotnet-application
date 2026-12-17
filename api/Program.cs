@@ -6,9 +6,18 @@ var databaseUrl = Environment.GetEnvironmentVariable("DATABASE_URL")
     ?? "postgres://postgres:postgres@localhost:5432/foodapp";
 builder.Services.AddSingleton(NpgsqlDataSource.Create(ToConnectionString(databaseUrl)));
 
+// Hosting platforms usually tell the app which port to listen on via PORT.
+if (Environment.GetEnvironmentVariable("PORT") is { Length: > 0 } port)
+    builder.WebHost.UseUrls($"http://+:{port}");
+
 var app = builder.Build();
 
-await Database.InitAsync(app.Services.GetRequiredService<NpgsqlDataSource>(), app.Logger);
+// Init runs after the server is listening so /health responds while the database is still starting.
+app.Lifetime.ApplicationStarted.Register(() => _ = Task.Run(async () =>
+{
+    try { await Database.InitAsync(app.Services.GetRequiredService<NpgsqlDataSource>(), app.Logger); }
+    catch (Exception ex) { app.Logger.LogError(ex, "Database initialization failed"); }
+}));
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 
@@ -150,7 +159,18 @@ static class Database
         }
 
         await using var count = db.CreateCommand("SELECT COUNT(*) FROM menu_items");
-        if ((long)(await count.ExecuteScalarAsync())! > 0) return;
+        if ((long)(await count.ExecuteScalarAsync())! > 0)
+        {
+            // Keep image URLs of already-seeded databases in sync with the seed data.
+            foreach (var (name, _, _, _, img) in Seed)
+            {
+                await using var upd = db.CreateCommand("UPDATE menu_items SET image_url = @i WHERE name = @n AND image_url <> @i");
+                upd.Parameters.AddWithValue("n", name);
+                upd.Parameters.AddWithValue("i", img);
+                await upd.ExecuteNonQueryAsync();
+            }
+            return;
+        }
 
         foreach (var (name, desc, cat, price, img) in Seed)
         {
@@ -204,7 +224,7 @@ static class Database
         ("Samosa (2 pcs)", "Golden pastry stuffed with spiced potatoes and peas.", "Starters", 50m, "https://images.unsplash.com/photo-1601050690597-df0568f70950?w=600"),
         ("Chicken 65", "Spicy, deep-fried South Indian style chicken bites.", "Starters", 190m, "https://images.unsplash.com/photo-1610057099443-fde8c4d50f91?w=600"),
         ("Paneer Tikka", "Char-grilled marinated paneer with peppers and onion.", "Starters", 200m, "https://images.unsplash.com/photo-1567188040759-fb8a883dc6d8?w=600"),
-        ("Gulab Jamun (2 pcs)", "Warm milk dumplings soaked in rose-cardamom syrup.", "Desserts", 80m, "https://images.unsplash.com/photo-1601303516534-bf4d6a4a8f3b?w=600"),
+        ("Gulab Jamun (2 pcs)", "Warm milk dumplings soaked in rose-cardamom syrup.", "Desserts", 80m, "/images/gulab-jamun.jpg"),
         ("Rasmalai", "Soft cheese patties in chilled saffron milk.", "Desserts", 110m, "https://images.unsplash.com/photo-1666190092159-3171cf0fbb12?w=600"),
         ("Masala Chai", "Aromatic spiced Indian tea brewed with milk.", "Drinks", 30m, "https://images.unsplash.com/photo-1561336313-0bd5e0b27ec8?w=600"),
         ("Mango Lassi", "Thick, chilled yogurt drink blended with ripe mango.", "Drinks", 90m, "https://images.unsplash.com/photo-1527661591475-527312dd65f5?w=600"),

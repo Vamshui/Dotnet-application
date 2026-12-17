@@ -3,6 +3,9 @@ using Frontend;
 
 var builder = WebApplication.CreateBuilder(args);
 
+if (Environment.GetEnvironmentVariable("PORT") is { Length: > 0 } port)
+    builder.WebHost.UseUrls($"http://+:{port}");
+
 var apiUrl = Environment.GetEnvironmentVariable("API_URL") ?? "http://localhost:4000";
 
 builder.Services.AddRazorPages();
